@@ -19,6 +19,37 @@ Nothing is pushed until you click **Approve & create PR**. The base branch is ne
 
 ---
 
+## See it in action
+
+A sample Maven service with two known CVEs: **commons-text 1.9** (CVE-2022-42889) and **snakeyaml 1.33**
+(CVE-2022-1471).
+
+**1. Review & select.** The report is parsed and every finding is confirmed against the repo's Dependabot alerts.
+You choose what to fix.
+
+![Review and select findings](docs/screenshots/1-review.jpg)
+
+**2. The upgrade broke the build.** snakeyaml 2.0 removed a constructor the code used, so compilation failed.
+The tool stops and asks you what to do.
+
+![Build broke: your decision is needed](docs/screenshots/2-build-broke-decision.png)
+
+**3. Claude repaired it, and the tool re-verified.** Your local Claude Code made a two-line fix. The tool then
+re-ran `mvn verify` itself and ran the policy checks. The change outside the manifest is flagged for review.
+
+![What Claude changed, with the diff and policy checks](docs/screenshots/4-claude-repair-diff.png)
+
+**4. Ready for your approval.** Both packages are green: commons-text was a clean bump, snakeyaml is marked
+*Major bump* and *AI-assisted*.
+
+![Both packages ready for PR](docs/screenshots/3-ready-for-pr.jpg)
+
+**5. Pull requests opened** — only after you approve each one.
+
+![Run complete with 2 PRs created](docs/screenshots/5-prs-created.jpg)
+
+---
+
 ## Contents
 1. [What it fixes today](#1-what-it-fixes-today)
 2. [Prerequisites](#2-prerequisites)
