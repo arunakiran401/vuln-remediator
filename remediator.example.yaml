@@ -1,0 +1,58 @@
+# vuln-remediator — per-team configuration. Secrets come from env vars, never this file.
+#   GITHUB_TOKEN       fine-grained: contents:write, pull_requests:write, dependabot_alerts:read
+#   ANTHROPIC_API_KEY  only if ai.backend = api
+
+demo: false
+workdir: ~/.remediator/work
+
+github:
+  api_url: https://api.github.com            # GHES: https://github.yourco.com/api/v3
+  clone_url: "https://x-access-token:{token}@github.com/{repo}.git"
+  token_env: GITHUB_TOKEN
+  labels: [security, dependencies]
+
+portal:
+  name: Central Vulnerability Reporting
+  base_url: https://vulnportal.yourco.internal
+  login_url: /                               # page that shows logged_in_selector once signed in
+  logged_in_selector: "text=Sign out"        # any element only visible when signed in
+  browser_channel: chrome                    # chromium | chrome | msedge  (use your managed browser)
+  session_dir: ~/.remediator/portal-profile
+  download_timeout_ms: 60000
+  # Steps run headlessly with your saved session. Placeholders: {repo} {repo_name} {owner} {portal_key}
+  export_steps:
+    - goto: /applications
+    - fill: { selector: "input[placeholder='Search']", value: "{portal_key}" }
+    - press: { selector: "input[placeholder='Search']", key: Enter }
+    - click: "text={portal_key}"
+    - wait_for: "text=Vulnerabilities"
+    - download: { click: "button:has-text('Export to Excel')" }
+
+# XLS header -> field. Built-in aliases already cover common names; add yours here (first wins).
+columns:
+  package: "Component Name"
+  current_version: "Installed Version"
+  cve: "CVE ID"
+  severity: "Severity"
+  ecosystem: "Language"
+  fixed_version: "Fixed Version"
+  # manifest: "File Path"
+  # repo: "Repository"
+
+resolver:
+  use_dependabot: true            # repo's Dependabot alerts (best: has manifest path)
+  use_advisory_db: true           # GitHub Advisory DB by CVE when no alert matches
+  fallback_to_portal_version: true
+
+remediation:
+  base_branch: null               # null = repo default branch
+  min_severity: low               # pre-selection floor in the review screen
+  build_timeout_s: 1800
+  build_overrides: {}             # "services/api": "make test"
+
+ai:
+  backend: api                    # api | claude-code | none
+  model: claude-sonnet-5-5
+  escalation_model: claude-opus-5-5
+  max_steps: 25
+  auto_repair: false              # false = ask the human before Claude edits code
