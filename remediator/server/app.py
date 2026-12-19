@@ -131,7 +131,10 @@ def create_app(cfg: Config, port: int = 8765) -> FastAPI:
     @app.delete("/api/runs/{run_id}")
     def delete_run(run_id: str):
         run_or_404(run_id)
-        engine.runs.pop(run_id, None)
+        try:
+            engine.delete(run_id)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
         return {"ok": True}
 
     @app.get("/api/runs/{run_id}/stream")
@@ -253,7 +256,8 @@ def create_app(cfg: Config, port: int = 8765) -> FastAPI:
         def spa(path: str):
             if path.startswith(("api/", "demo-")):
                 raise HTTPException(404)
-            return FileResponse(WEB_DIST / "index.html")
+            # index.html must be re-checked so a rebuilt UI shows up; the hashed /assets files can be cached
+            return FileResponse(WEB_DIST / "index.html", headers={"Cache-Control": "no-cache"})
     else:
         @app.get("/", include_in_schema=False)
         def no_ui():

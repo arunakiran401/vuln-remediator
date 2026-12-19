@@ -473,7 +473,7 @@ github:
 | `mvn` / `npm` "command not found" during a build | start `remediator ui` from a shell where those are on `PATH` |
 | PR creation fails with 422 | a PR for that branch already exists — close it, or merge it, and re-run |
 | Portal "Not signed in" | run `remediator login` again; check `logged_in_selector` |
-| Need a clean slate | delete the run in **Runs**, or remove `~/.remediator/work/runs/<id>` |
+| Need a clean slate | click the 🗑 icon next to the run in **Runs**. It deletes the run's local files (export, clone, worktrees); PRs it opened stay on GitHub. A run that is still working can't be deleted until it finishes or needs a decision. |
 
 ---
 

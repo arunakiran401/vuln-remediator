@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import shutil
 import threading
 import time
 import uuid
@@ -150,6 +151,8 @@ class Engine:
 
     def save(self, r: Run):
         with self.lock:
+            if r.id not in self.runs:  # deleted: don't let a late event recreate its folder
+                return
             r.version += 1
             d = asdict(r)
             (self.runs_dir / r.id).mkdir(exist_ok=True)
@@ -174,6 +177,23 @@ class Engine:
         if run_id not in self.runs:
             raise KeyError(run_id)
         return self.runs[run_id]
+
+    def delete(self, run_id: str):
+        """Forget a run and remove everything it put on disk: export, clone, worktrees, run.json.
+
+        Refused while work is in flight, so a background build can't write into a folder being deleted.
+        Branches already pushed and PRs already opened on GitHub are left alone."""
+        with self.lock:
+            r = self.get(run_id)
+            if r.status == "working" or any(i.status == "running" for i in r.items):
+                raise RuntimeError("This run is still working. Wait for it to finish or need a decision, then delete it.")
+            self.runs.pop(run_id)
+            self.repos.pop(run_id, None)
+            for k in [k for k in self.baselines if k.startswith(f"{run_id}:")]:
+                del self.baselines[k]
+        folder = (self.runs_dir / run_id).resolve()
+        if folder.parent == self.runs_dir.resolve():  # never delete outside the runs folder
+            shutil.rmtree(folder, ignore_errors=True)
 
     def item(self, r: Run, item_id: str) -> Item:
         return next(i for i in r.items if i.id == item_id)
