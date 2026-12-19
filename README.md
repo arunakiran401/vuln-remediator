@@ -24,6 +24,10 @@ Nothing is pushed until you click **Approve & create PR**. The base branch is ne
 A sample Maven service with two known CVEs: **commons-text 1.9** (CVE-2022-42889) and **snakeyaml 1.33**
 (CVE-2022-1471).
 
+**0. Type the repo to fix** (`owner/name`) on the New remediation page and upload the vulnerability report.
+
+![The Repository field](docs/screenshots/0-repository-field.png)
+
 **1. Review & select.** The report is parsed and every finding is confirmed against the repo's Dependabot alerts.
 You choose what to fix.
 
@@ -137,6 +141,9 @@ Open http://127.0.0.1:8765 → **Use demo values** → **Sign in to portal** (an
 
 ## 5. Use it on your own repo — step by step
 
+Steps 1–3 are one-time setup. For each repo after that: get its report (step 4), start the UI (step 5), **type the
+repo name** (step 6), load the report and run (step 7).
+
 ### Step 1 — Give it GitHub access
 
 Easiest: log in with the GitHub CLI and pass its token.
@@ -211,18 +218,44 @@ remediator ui
 
 It opens http://127.0.0.1:8765. The sidebar should show **GitHub** and **Claude** in green.
 
-### Step 6 — Run it
+### Step 6 — Enter the repository to fix
 
-1. **Repository:** `OWNER/REPO`.
-2. **Pre-select severity ≥:** e.g. `high` to pre-tick only high and critical.
-3. Click **Choose exported XLS** → pick your report → **Use this file**.
-4. **Review & select:** check the table (severity, current → fix version, source, manifest). Untick anything you
+On the **New remediation** page (the first screen), type the repo into the **Repository** box as `owner/name`.
+There is no list to pick from: you type it.
+
+![The Repository field on the New remediation page](docs/screenshots/0-repository-field.png)
+
+| Field | What to enter |
+|---|---|
+| **Repository** *(required)* | `owner/name`, e.g. `my-org/payments-api`. Not a URL, and no `.git`. |
+| **Portal application key** *(optional)* | Only used for [automatic portal download](#10-pulling-the-report-automatically-from-a-web-portal); defaults to the repo name |
+| **Pre-select severity ≥** | e.g. `high` to pre-tick only high and critical findings |
+| **Let Claude try a repair automatically** | Off = ask you each time a build breaks (recommended) |
+
+What the tool does with that repo:
+- **Clones it** from GitHub using your `GITHUB_TOKEN` into `~/.remediator/work/runs/<run-id>/repo`. You don't
+  need a local checkout, and your own clones are never touched.
+- **Reads its Dependabot alerts** to confirm fix versions.
+- **Pushes fix branches and opens PRs** on that same repo, against its default branch (or `remediation.base_branch`).
+
+Requirements: the repo is on GitHub (or [GitHub Enterprise](#13-github-enterprise-server)), and your token can
+push to it.
+
+**One repo per run.** For several repos, start a new run for each one (**New remediation** in the sidebar). If one
+report covers many repos, add a `Repository` column: rows for other repos are skipped, so the same file works for
+every run.
+
+### Step 7 — Load the report and run it
+
+1. Click **Choose exported XLS** → pick your report → **Use this file**. (Or **Connect & fetch vulnerabilities**
+   if you set up [automatic portal download](#10-pulling-the-report-automatically-from-a-web-portal).)
+2. **Review & select:** check the table (severity, current → fix version, source, manifest). Untick anything you
    don't want. Click **Remediate N packages**.
-5. Watch each package go through *Prepare → Baseline → Bump → Build & test → Policy checks*.
-6. For each package marked **Waiting on you**, act on its card (see [section 7](#7-what-happens-during-a-run)).
-7. When a package is **Ready for PR**: click **View diff**, then **Create pull request → Approve & create PR**
+3. Watch each package go through *Prepare → Baseline → Bump → Build & test → Policy checks*.
+4. For each package marked **Waiting on you**, act on its card (see [section 7](#7-what-happens-during-a-run)).
+5. When a package is **Ready for PR**: click **View diff**, then **Create pull request → Approve & create PR**
    (tick *Open as draft* if you prefer).
-8. Review and merge the PRs on GitHub as usual. Merging closes the matching Dependabot alerts.
+6. Review and merge the PRs on GitHub as usual. Merging closes the matching Dependabot alerts.
 
 **Export report** (top right) downloads a CSV of the run. Runs are kept across restarts under **Runs**.
 
